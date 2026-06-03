@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🐰 BunnyChuu Gacha Simulator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* =============================================================
+   RESET & CSS CUSTOM PROPERTIES
+============================================================= */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  /* backgrounds */
+  --bg:#F8FAFC;
+  --surface:#FFFFFF;
+  /* brand gradients */
+  --grad:#F472B6,#C084FC;
+  --grad-btn:linear-gradient(135deg,#F472B6,#C084FC);
+  --grad-btn-hov:linear-gradient(135deg,#EC4899,#A855F7);
+  --grad-gold:linear-gradient(135deg,#FBBF24,#F59E0B);
+  --grad-green:linear-gradient(135deg,#34D399,#10B981);
+  --grad-red:linear-gradient(135deg,#F87171,#EF4444);
+  --grad-slate:linear-gradient(135deg,#94A3B8,#64748B);
+  /* rarity solids */
+  --ssr:#FBBF24;--sr:#C084FC;--r:#60A5FA;--n:#94A3B8;
+  /* text */
+  --tx1:#0F172A;--tx2:#1E293B;--tx3:#64748B;--tx4:#94A3B8;
+  /* border & shadow */
+  --bdr:#E2E8F0;
+  --sh1:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --sh2:0 4px 12px rgba(0,0,0,.07),0 2px 4px rgba(0,0,0,.04);
+  --sh3:0 10px 24px rgba(0,0,0,.08);
+  /* radii */
+  --r4:4px;--r8:8px;--r12:12px;--r16:16px;--rpill:999px;
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Segoe UI','Noto Sans Thai',system-ui,Arial,sans-serif;
+  background:var(--bg);color:var(--tx2);min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+/* scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:#F1F5F9;border-radius:3px}
+::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:#94A3B8}
+
+/* =============================================================
+   APP SHELL
+============================================================= */
+/* ── Header ── */
+.app-header{
+  background:linear-gradient(135deg,#F472B6 0%,#C084FC 100%);
+  padding:28px 24px 22px;text-align:center;
+  box-shadow:0 4px 24px rgba(244,114,182,.4);
+  position:relative;overflow:hidden;
+}
+.app-header::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 20% 50%,rgba(255,255,255,.12) 0%,transparent 60%),
+             radial-gradient(circle at 80% 20%,rgba(255,255,255,.08) 0%,transparent 50%);
+}
+.app-header h1{
+  position:relative;color:#fff;font-size:clamp(1.5rem,4vw,2.2rem);
+  font-weight:900;letter-spacing:-.5px;
+  text-shadow:0 2px 12px rgba(0,0,0,.15);
+}
+.app-header p{
+  position:relative;color:rgba(255,255,255,.88);
+  font-size:.9rem;margin-top:5px;letter-spacing:.2px;
+}
+/* ── Nav Tabs ── */
+.nav-bar{
+  display:flex;gap:8px;padding:13px 20px;
+  background:#fff;border-bottom:1px solid var(--bdr);
+  overflow-x:auto;box-shadow:var(--sh1);
+  position:sticky;top:0;z-index:300;
+}
+.nav-bar::-webkit-scrollbar{height:0}
+.tab-btn{
+  padding:9px 22px;border-radius:var(--rpill);
+  border:2px solid var(--bdr);background:#fff;
+  color:var(--tx3);font-size:.85rem;font-weight:700;
+  cursor:pointer;transition:all .2s ease;white-space:nowrap;
+  flex-shrink:0;font-family:inherit;
+}
+.tab-btn:hover{border-color:#F472B6;color:#F472B6;background:#FFF0F7}
+.tab-btn.active{
+  background:var(--grad-btn);border-color:transparent;
+  color:#fff;box-shadow:0 4px 14px rgba(244,114,182,.45);
+}
+/* ── Page wrapper ── */
+.page{max-width:1200px;margin:0 auto;padding:24px 18px 72px}
+
+/* =============================================================
+   PANELS
+============================================================= */
+.panel{display:none}
+.panel.active{display:block}
+
+/* =============================================================
+   CARDS
+============================================================= */
+.card{
+  background:var(--surface);border-radius:var(--r16);
+  padding:24px;box-shadow:var(--sh2);
+  border:1px solid rgba(226,232,240,.65);margin-bottom:22px;
+}
+/* card title row */
+.card-title{
+  font-size:1rem;font-weight:800;color:var(--tx1);
+  margin-bottom:18px;display:flex;align-items:center;gap:10px;
+}
+.card-title::after{
+  content:'';flex:1;height:2px;
+  background:linear-gradient(90deg,#E2E8F0,transparent);
+  border-radius:2px;
+}
+
+/* =============================================================
+   GRID HELPERS
+============================================================= */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+@media(max-width:900px){.g4{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr}}
+@media(max-width:580px){.g4,.g3,.g2{grid-template-columns:1fr}}
+
+/* =============================================================
+   FORM CONTROLS
+============================================================= */
+.form-group{margin-bottom:14px}
+.form-group:last-child{margin-bottom:0}
+.form-label{
+  display:block;font-size:.73rem;font-weight:700;
+  color:var(--tx3);margin-bottom:5px;
+  text-transform:uppercase;letter-spacing:.5px;
+}
+.form-input,.form-select{
+  width:100%;padding:10px 13px;
+  border:2px solid var(--bdr);border-radius:var(--r8);
+  font-size:.875rem;color:var(--tx2);background:#fff;
+  transition:border-color .2s,box-shadow .2s;
+  outline:none;font-family:inherit;
+}
+.form-input:focus,.form-select:focus{
+  border-color:#C084FC;
+  box-shadow:0 0 0 3px rgba(192,132,252,.13);
+}
+.form-input.has-error{border-color:#F87171}
+.field-error{
+  font-size:.76rem;color:#EF4444;
+  margin-top:4px;display:none;
+}
+.field-error.visible{display:block}
+
+/* =============================================================
+   BUTTONS
+============================================================= */
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:10px 22px;border-radius:var(--rpill);border:none;
+  font-size:.875rem;font-weight:700;cursor:pointer;
+  transition:all .2s ease;white-space:nowrap;font-family:inherit;
+  text-decoration:none;
+}
+.btn-primary{
+  background:var(--grad-btn);color:#fff;
+  box-shadow:0 4px 14px rgba(244,114,182,.35);
+}
+.btn-primary:hover{
+  background:var(--grad-btn-hov);
+  box-shadow:0 6px 20px rgba(244,114,182,.5);
+  transform:translateY(-1px);
+}
+.btn-primary:active{transform:translateY(0)}
+.btn-outline{
+  background:#fff;color:#C084FC;
+  border:2px solid #C084FC;
+}
+.btn-outline:hover{background:#C084FC;color:#fff}
+.btn-danger{
+  background:#FFF1F2;color:#EF4444;
+  border:2px solid #FECACA;
+}
+.btn-danger:hover{background:#EF4444;color:#fff;border-color:#EF4444}
+.btn-success{
+  background:#F0FDF4;color:#16A34A;
+  border:2px solid #86EFAC;
+}
+.btn-success:hover{background:#16A34A;color:#fff;border-color:#16A34A}
+.btn-sm{padding:6px 14px;font-size:.79rem}
+.btn-xs{padding:4px 10px;font-size:.73rem}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* =============================================================
+   RATE SETTINGS CARDS
+============================================================= */
+.rate-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:680px){.rate-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:380px){.rate-grid{grid-template-columns:1fr}}
+
+.rate-card{
+  border-radius:var(--r12);padding:16px 13px;
+  text-align:center;border:2px solid transparent;
+  transition:box-shadow .2s,transform .2s;
+}
+.rate-card:hover{box-shadow:var(--sh2);transform:translateY(-2px)}
+.rate-card.ssr{background:linear-gradient(135deg,#FFFBEB,#FEF3C7);border-color:#FBBF24}
+.rate-card.sr {background:linear-gradient(135deg,#FAF5FF,#F3E8FF);border-color:#C084FC}
+.rate-card.r  {background:linear-gradient(135deg,#EFF6FF,#DBEAFE);border-color:#60A5FA}
+.rate-card.n  {background:linear-gradient(135deg,#F8FAFC,#F1F5F9);border-color:#CBD5E1}
+.rate-label{
+  font-size:.95rem;font-weight:800;
+  display:block;margin-bottom:9px;
+}
+.rate-card.ssr .rate-label{color:#D97706}
+.rate-card.sr  .rate-label{color:#9333EA}
+.rate-card.r   .rate-label{color:#2563EB}
+.rate-card.n   .rate-label{color:#64748B}
+.rate-input{
+  width:100%;padding:8px 6px;border:2px solid transparent;
+  border-radius:var(--r8);text-align:center;
+  font-size:1.35rem;font-weight:800;
+  background:rgba(255,255,255,.75);outline:none;
+  transition:border-color .2s;font-family:inherit;
+}
+.rate-card.ssr .rate-input:focus{border-color:#FBBF24}
+.rate-card.sr  .rate-input:focus{border-color:#C084FC}
+.rate-card.r   .rate-input:focus{border-color:#60A5FA}
+.rate-card.n   .rate-input:focus{border-color:#94A3B8}
+.rate-unit{font-size:.68rem;font-weight:700;color:var(--tx3);margin-top:3px}
+/* total bar */
+.rate-total{
+  padding:11px 16px;border-radius:var(--r8);
+  font-weight:700;font-size:.88rem;
+  text-align:center;margin-top:14px;
+  transition:background .3s,color .3s,border-color .3s;
+}
+.rate-total.valid  {background:#F0FDF4;color:#16A34A;border:2px solid #86EFAC}
+.rate-total.invalid{background:#FFF1F2;color:#DC2626;border:2px solid #FCA5A5}
+
+/* =============================================================
+   BADGES / PILLS
+============================================================= */
+.badge{
+  display:inline-flex;align-items:center;gap:3px;
+  padding:3px 10px;border-radius:var(--rpill);
+  font-size:.72rem;font-weight:800;letter-spacing:.3px;
+}
+.badge-ssr{background:#FEF3C7;color:#D97706;border:1.5px solid #FDE68A}
+.badge-sr {background:#F3E8FF;color:#9333EA;border:1.5px solid #E9D5FF}
+.badge-r  {background:#EFF6FF;color:#2563EB;border:1.5px solid #BFDBFE}
+.badge-n  {background:#F8FAFC;color:#64748B;border:1.5px solid #E2E8F0}
+
+/* =============================================================
+   TABLE
+============================================================= */
+.table-wrap{overflow-x:auto;border-radius:var(--r8);border:1px solid var(--bdr)}
+table.data-table{
+  width:100%;border-collapse:collapse;
+  font-size:.85rem;min-width:380px;
+}
+table.data-table th{
+  background:#F8FAFC;padding:10px 14px;text-align:left;
+  font-weight:700;color:var(--tx3);font-size:.71rem;
+  text-transform:uppercase;letter-spacing:.5px;
+  border-bottom:2px solid var(--bdr);
+}
+table.data-table td{
+  padding:10px 14px;border-bottom:1px solid var(--bdr);
+  color:var(--tx2);vertical-align:middle;
+}
+table.data-table tr:last-child td{border-bottom:none}
+table.data-table tbody tr:hover td{background:#FAFBFF}
+
+/* =============================================================
+   STAT CARDS
+============================================================= */
+.stat-card{
+  background:#fff;border:1px solid var(--bdr);
+  border-radius:var(--r12);padding:18px 14px;
+  text-align:center;box-shadow:var(--sh1);
+  transition:box-shadow .2s,transform .2s;
+}
+.stat-card:hover{box-shadow:var(--sh2);transform:translateY(-2px)}
+.stat-value{
+  font-size:1.9rem;font-weight:900;line-height:1.1;
+  background:var(--grad-btn);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.stat-value.gold {background:var(--grad-gold); -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.stat-value.green{background:var(--grad-green);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.stat-value.red  {background:var(--grad-red);  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.stat-value.slate{background:var(--grad-slate);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.stat-label{font-size:.73rem;color:var(--tx3);font-weight:600;margin-top:5px}
+
+/* =============================================================
+   TOGGLE SWITCH
+============================================================= */
+.toggle-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.toggle-row .toggle-label{font-weight:600;font-size:.875rem;color:var(--tx2)}
+.toggle-switch{position:relative;width:44px;height:24px;flex-shrink:0}
+.toggle-switch input{opacity:0;width:0;height:0}
+.toggle-track{
+  position:absolute;cursor:pointer;inset:0;
+  background:#CBD5E1;border-radius:24px;
+  transition:.25s;
+}
+.toggle-track::before{
+  content:'';position:absolute;width:18px;height:18px;
+  left:3px;bottom:3px;background:#fff;border-radius:50%;
+  transition:.25s;box-shadow:0 1px 4px rgba(0,0,0,.18);
+}
+.toggle-switch input:checked+.toggle-track{background:#F472B6}
+.toggle-switch input:checked+.toggle-track::before{transform:translateX(20px)}
+
+/* expandable sub-option block */
+.sub-opts{
+  background:#FAF5FF;border:1.5px solid #E9D5FF;
+  border-radius:var(--r8);padding:13px 15px;
+  gap:9px;align-items:center;flex-wrap:wrap;
+  display:none;margin-top:6px;
+}
+.sub-opts.open{display:flex}
+.sub-opts span{font-size:.82rem;font-weight:600;color:#7C3AED;white-space:nowrap}
+.sub-opts .form-input{width:84px;margin:0;padding:7px 10px}
+
+/* =============================================================
+   HISTORY FEED
+============================================================= */
+.hist-feed{
+  display:flex;flex-direction:column;gap:8px;
+  max-height:500px;overflow-y:auto;padding-right:3px;
+}
+.hist-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 14px;border-radius:var(--r8);
+  border:1.5px solid var(--bdr);font-size:.855rem;
+  animation:slideDown .25s ease;
+}
+@keyframes slideDown{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.hist-item.ssr{background:linear-gradient(135deg,#FFFBEB,#FEF3C7);border-color:#FDE68A}
+.hist-item.sr {background:linear-gradient(135deg,#FAF5FF,#F3E8FF);border-color:#E9D5FF}
+.hist-item.r  {background:linear-gradient(135deg,#EFF6FF,#DBEAFE);border-color:#BFDBFE}
+.hist-item.n  {background:#F8FAFC;border-color:#E2E8F0}
+.hist-roll{font-size:.7rem;color:var(--tx4);min-width:52px}
+.hist-name{flex:1;font-weight:600}
+.hist-cost{font-size:.77rem;font-weight:700;color:var(--tx3)}
+
+/* =============================================================
+   INSIGHT BOX
+============================================================= */
+.insight-box{
+  background:linear-gradient(135deg,#FAF5FF,#EFF6FF);
+  border:2px solid #E9D5FF;border-radius:var(--r12);
+  padding:18px 20px;font-size:.9rem;
+  line-height:1.9;color:var(--tx2);
+}
+.insight-box p{margin-bottom:8px}
+.insight-box p:last-child{margin-bottom:0}
+.insight-box strong{color:#7C3AED}
+
+/* =============================================================
+   CHART WRAPPER
+============================================================= */
+.chart-box{position:relative;height:270px}
+
+/* =============================================================
+   ITEM RESULT ROWS
+============================================================= */
+.item-result-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:9px 14px;border-radius:var(--r8);
+  border:1.5px solid var(--bdr);font-size:.855rem;
+  transition:box-shadow .15s;
+}
+.item-result-row:hover{box-shadow:var(--sh1)}
+.item-result-row.ssr{background:#FFFBEB;border-color:#FDE68A}
+.item-result-row.sr {background:#FAF5FF;border-color:#E9D5FF}
+.item-result-row.r  {background:#EFF6FF;border-color:#BFDBFE}
+.item-result-row.n  {background:#F8FAFC}
+.irr-name{font-weight:600}
+.irr-cnt{font-size:1.1rem;font-weight:900}
+.irr-cnt.ssr{color:#D97706}
+.irr-cnt.sr {color:#9333EA}
+.irr-cnt.r  {color:#2563EB}
+.irr-cnt.n  {color:#64748B}
+.irr-cnt.zero{color:#CBD5E1}
+
+/* =============================================================
+   SECTION SUB-HEADING
+============================================================= */
+.sec-head{
+  font-size:.72rem;font-weight:800;text-transform:uppercase;
+  letter-spacing:.55px;color:var(--tx3);
+  padding-bottom:7px;border-bottom:2px solid var(--bdr);
+  margin-bottom:11px;display:flex;align-items:center;gap:8px;
+}
+/* divider */
+.divider{height:1px;background:var(--bdr);margin:18px 0}
+
+/* =============================================================
+   DIFF COLORS
+============================================================= */
+.diff-good{color:#16A34A;font-weight:700}
+.diff-warn{color:#D97706;font-weight:700}
+.diff-bad {color:#DC2626;font-weight:700}
+
+/* =============================================================
+   ALERT / INLINE ERROR
+============================================================= */
+.inline-err{
+  padding:10px 14px;border-radius:var(--r8);
+  font-size:.84rem;margin:10px 0;display:none;
+  background:#FFF1F2;border:1.5px solid #FECACA;color:#991B1B;
+}
+.inline-err.show{display:block}
+
+/* =============================================================
+   PITY / FREE-ROLL PILL
+============================================================= */
+.info-pill{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:3px 11px;border-radius:var(--rpill);
+  font-size:.73rem;font-weight:700;
+}
+.pill-amber{background:#FFF7ED;border:1.5px solid #FDE68A;color:#92400E}
+.pill-green{background:#F0FDF4;border:1.5px solid #86EFAC;color:#14532D}
+
+/* =============================================================
+   EMPTY STATE
+============================================================= */
+.empty-state{
+  text-align:center;padding:42px 16px;color:var(--tx4);
+}
+.empty-state .emo{font-size:2.8rem;margin-bottom:10px}
+.empty-state p{font-size:.875rem;line-height:1.65}
+
+/* =============================================================
+   LOADING SPINNER (for MC)
+============================================================= */
+.spinner{
+  display:inline-block;width:18px;height:18px;
+  border:3px solid rgba(255,255,255,.4);
+  border-top-color:#fff;border-radius:50%;
+  animation:spin .7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* =============================================================
+   MONTE CARLO HISTORY
+============================================================= */
+.mc-hist-list{display:flex;flex-direction:column;gap:10px}
+.mc-hist-entry{
+  border-radius:var(--r12);border:1.5px solid var(--bdr);
+  background:#FAFBFF;overflow:hidden;
+  transition:box-shadow .2s;
+}
+.mc-hist-entry:hover{box-shadow:var(--sh2)}
+/* coloured left accent strip that cycles through brand colours */
+.mc-hist-entry:nth-child(1){border-left:4px solid #F472B6}
+.mc-hist-entry:nth-child(2){border-left:4px solid #C084FC}
+.mc-hist-entry:nth-child(3){border-left:4px solid #60A5FA}
+.mc-hist-entry:nth-child(4){border-left:4px solid #34D399}
+.mc-hist-entry:nth-child(5){border-left:4px solid #FBBF24}
+.mc-hist-entry:nth-child(n+6){border-left:4px solid #F472B6}
+/* header row inside each history entry */
+.mch-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px;gap:10px;flex-wrap:wrap;
+  background:linear-gradient(135deg,#F8F4FF,#EFF6FF);
+  border-bottom:1px solid var(--bdr);
+}
+.mch-run-no{
+  font-size:.7rem;font-weight:800;text-transform:uppercase;
+  letter-spacing:.6px;color:var(--tx4);white-space:nowrap;
+}
+.mch-config{
+  display:flex;gap:7px;flex-wrap:wrap;align-items:center;flex:1;
+}
+.mch-tag{
+  font-size:.72rem;font-weight:700;padding:2px 9px;
+  border-radius:var(--rpill);background:#fff;
+  border:1.5px solid var(--bdr);color:var(--tx3);
+}
+.mch-time{
+  font-size:.7rem;color:var(--tx4);white-space:nowrap;
+}
+/* stats row */
+.mch-stats{
+  display:grid;
+  grid-template-columns:repeat(6,1fr);
+  gap:0;
+}
+@media(max-width:700px){.mch-stats{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:420px){.mch-stats{grid-template-columns:repeat(2,1fr)}}
+.mch-stat{
+  padding:10px 12px;text-align:center;
+  border-right:1px solid var(--bdr);
+}
+.mch-stat:last-child{border-right:none}
+.mch-stat-val{font-size:1.1rem;font-weight:900}
+.mch-stat-val.green{color:#10B981}
+.mch-stat-val.red  {color:#EF4444}
+.mch-stat-val.gold {color:#D97706}
+.mch-stat-val.blue {color:#2563EB}
+.mch-stat-lbl{font-size:.66rem;color:var(--tx4);font-weight:600;margin-top:2px}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════
+     HEADER
+══════════════════════════════════════════════════════════ -->
+<header class="app-header">
+  <h1>🐰 BunnyChuu Gacha Simulator</h1>
+  <p>ระบบจำลองการสุ่มไอเทม &mdash; BunnyChuu Edition ✨ &nbsp;|&nbsp; Developer &amp; Player Analysis Tool</p>
+</header>
+
+<!-- ══════════════════════════════════════════════════════════
+     NAV TABS
+══════════════════════════════════════════════════════════ -->
+<nav class="nav-bar" id="navBar">
+  <button class="tab-btn active" data-panel="panel-settings"    onclick="switchPanel(this)">⚙️ ตั้งค่า</button>
+  <button class="tab-btn"        data-panel="panel-simulation"  onclick="switchPanel(this)">🎲 จำลองเดี่ยว</button>
+  <button class="tab-btn"        data-panel="panel-montecarlo"  onclick="switchPanel(this)">🎰 Monte Carlo</button>
+  <button class="tab-btn"        data-panel="panel-history"     onclick="switchPanel(this)">📜 ประวัติ</button>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════════
+     PAGE WRAPPER
+══════════════════════════════════════════════════════════ -->
+<div class="page">
+
+<!-- ════════════════════════════════
+     PANEL 1 : SETTINGS
+════════════════════════════════ -->
+<section id="panel-settings" class="panel active">
+
+  <!-- Rate Settings Card -->
+  <div class="card">
+    <div class="card-title">⭐ ตั้งค่าอัตราการสุ่ม (%)</div>
+
+    <div class="rate-grid">
+      <!-- SSR -->
+      <div class="rate-card ssr">
+        <span class="rate-label">✨ SSR</span>
+        <input class="rate-input" type="number" id="rate-ssr" value="1"
+               min="0" max="100" step="0.01" oninput="onRateInput()">
+        <div class="rate-unit">เปอร์เซ็นต์</div>
+      </div>
+      <!-- SR -->
+      <div class="rate-card sr">
+        <span class="rate-label">💜 SR</span>
+        <input class="rate-input" type="number" id="rate-sr" value="9"
+               min="0" max="100" step="0.01" oninput="onRateInput()">
+        <div class="rate-unit">เปอร์เซ็นต์</div>
+      </div>
+      <!-- R -->
+      <div class="rate-card r">
+        <span class="rate-label">💙 R</span>
+        <input class="rate-input" type="number" id="rate-r" value="30"
+               min="0" max="100" step="0.01" oninput="onRateInput()">
+        <div class="rate-unit">เปอร์เซ็นต์</div>
+      </div>
+      <!-- N -->
+      <div class="rate-card n">
+        <span class="rate-label">🩶 N</span>
+        <input class="rate-input" type="number" id="rate-n" value="60"
+               min="0" max="100" step="0.01" oninput="onRateInput()">
+        <div class="rate-unit">เปอร์เซ็นต์</div>
+      </div>
+    </div>
+
+    <!-- Running total indicator + reset button -->
+    <div style="display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap">
+      <div id="rateTotal" class="rate-total valid" style="flex:1;margin-top:0">✅ รวม: 100.00% — ถูกต้องแล้ว!</div>
+      <button class="btn btn-outline btn-sm" onclick="resetRates()" title="รีเซ็ตกลับค่าเริ่มต้น">
+        🔄 รีเซ็ต
+      </button>
+    </div>
+  </div>
+
+  <!-- Item Pool Card -->
+  <div class="card">
+    <div class="card-title">🎁 จัดการคลังไอเทม</div>
+
+    <!-- Add-item form -->
+    <div class="g2" style="margin-bottom:12px">
+      <div class="form-group" style="margin-bottom:0">
+        <label class="form-label">ชื่อไอเทม</label>
+        <input id="newItemName" class="form-input" type="text" placeholder="เช่น ดาบมังกรเงิน…">
+      </div>
+      <div class="form-group" style="margin-bottom:0">
+        <label class="form-label">ระดับความหายาก</label>
+        <select id="newItemRarity" class="form-select">
+          <option value="SSR">✨ SSR</option>
+          <option value="SR">💜 SR</option>
+          <option value="R">💙 R</option>
+          <option value="N" selected>🩶 N</option>
+        </select>
+      </div>
+    </div>
+    <div id="addItemErr" class="inline-err"></div>
+    <button class="btn btn-primary" onclick="addItem()" style="margin-bottom:18px">
+      ➕ เพิ่มไอเทม
+    </button>
+
+    <div class="divider"></div>
+
+    <!-- Item table (populated by JS) -->
+    <div id="itemTableWrap"></div>
+  </div>
+
+</section><!-- /panel-settings -->
+
+
+<!-- ════════════════════════════════
+     PANEL 2 : SINGLE SIMULATION
+════════════════════════════════ -->
+<section id="panel-simulation" class="panel">
+
+  <!-- Inputs Card -->
+  <div class="card">
+    <div class="card-title">🎯 ตั้งค่าการจำลอง (Developer / System POV)</div>
+
+    <div class="g2">
+      <div class="form-group">
+        <label class="form-label">จำนวนการสุ่ม (ครั้ง)</label>
+        <input id="simRolls" class="form-input" type="number"
+               value="100" min="1" placeholder="เช่น 100">
+      </div>
+      <div class="form-group">
+        <label class="form-label">ค่าใช้จ่ายต่อครั้ง (บาท)</label>
+        <input id="simCost" class="form-input" type="number"
+               value="30" min="0" step="0.01" placeholder="เช่น 30">
+      </div>
+    </div>
+
+    <!-- Pity toggle -->
+    <div class="toggle-row">
+      <label class="toggle-switch">
+        <input type="checkbox" id="simPityToggle"
+               onchange="toggleSubOpts('simPityOpts',this)">
+        <span class="toggle-track"></span>
+      </label>
+      <span class="toggle-label">เปิดระบบ Pity</span>
+    </div>
+    <div class="sub-opts" id="simPityOpts">
+      <span>ถ้าไม่ได้ SSR ครบ</span>
+      <input id="simPityAt" class="form-input" type="number" value="80" min="1">
+      <span>ครั้ง → roll ถัดไปการันตี SSR</span>
+    </div>
+
+    <div id="simErr" class="inline-err"></div>
+
+    <div class="btn-row" style="margin-top:14px">
+      <button class="btn btn-primary" id="simRunBtn" onclick="runSingleSim()">🚀 เริ่มการจำลอง</button>
+      <button class="btn btn-outline"  id="exportPullBtn"  onclick="exportPullCSV()"   style="display:none">📥 Export Pull CSV</button>
+      <button class="btn btn-outline"  id="exportSummBtn"  onclick="exportSummaryCSV()" style="display:none">📊 Export Summary CSV</button>
+    </div>
+  </div>
+
+  <!-- ─── Results (hidden until first run) ─── -->
+  <div id="simResults" style="display:none">
+
+    <!-- Summary stat cards -->
+    <div class="card">
+      <div class="card-title">📊 สรุปผลการจำลอง</div>
+      <div class="g4">
+        <div class="stat-card">
+          <div class="stat-value"      id="res-total-rolls">—</div>
+          <div class="stat-label">จำนวนสุ่มทั้งหมด</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value"      id="res-total-cost">—</div>
+          <div class="stat-label">ค่าใช้จ่ายรวม (฿)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value gold" id="res-ssr-count">—</div>
+          <div class="stat-label">✨ SSR ที่ได้</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value"      id="res-top-rarity">—</div>
+          <div class="stat-label">ระดับที่ได้บ่อยที่สุด</div>
+        </div>
+      </div>
+      <div id="pityFiredNote" style="text-align:center;margin-top:12px;display:none"></div>
+    </div>
+
+    <!-- Stats table + chart side-by-side -->
+    <div class="g2">
+      <div class="card">
+        <div class="card-title">📈 ตั้งค่า vs ผลจริง</div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ระดับ</th>
+                <th>ตั้งค่า (%)</th>
+                <th>จำนวน</th>
+                <th>จริง (%)</th>
+                <th>ผลต่าง</th>
+              </tr>
+            </thead>
+            <tbody id="statsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📊 กราฟเปรียบเทียบ</div>
+        <div class="chart-box"><canvas id="rarityChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Per-item result grid -->
+    <div class="card">
+      <div class="card-title">🎁 ผลไอเทมแยกตามระดับ</div>
+      <div id="itemResultsWrap"></div>
+    </div>
+
+  </div><!-- /simResults -->
+
+</section><!-- /panel-simulation -->
+
+
+<!-- ════════════════════════════════
+     PANEL 3 : MONTE CARLO
+════════════════════════════════ -->
+<section id="panel-montecarlo" class="panel">
+
+  <div class="card">
+    <div class="card-title">🎰 Advanced Player POV Simulator (Monte Carlo)</div>
+
+    <div class="g3">
+      <div class="form-group">
+        <label class="form-label">งบประมาณทั้งหมด (บาท)</label>
+        <input id="mcBudget" class="form-input" type="number" value="3000" min="1">
+      </div>
+      <div class="form-group">
+        <label class="form-label">ค่าใช้จ่ายต่อครั้ง (บาท)</label>
+        <input id="mcCostPer" class="form-input" type="number" value="30" min="1">
+      </div>
+      <div class="form-group">
+        <label class="form-label">จำนวนผู้เล่นจำลอง (iterations)</label>
+        <input id="mcSims" class="form-input" type="number"
+               value="1000" min="10" max="100000">
+      </div>
+    </div>
+
+    <!-- Free Roll toggle -->
+    <div class="toggle-row">
+      <label class="toggle-switch">
+        <input type="checkbox" id="mcFreeRollToggle"
+               onchange="toggleSubOpts('mcFreeRollOpts',this)">
+        <span class="toggle-track"></span>
+      </label>
+      <span class="toggle-label">เปิดระบบ Free Roll</span>
+    </div>
+    <div class="sub-opts" id="mcFreeRollOpts">
+      <span>ทุก</span>
+      <input id="mcFreeEvery"  class="form-input" type="number" value="10" min="1">
+      <span>ครั้งที่จ่าย จะได้ฟรีอีก</span>
+      <input id="mcFreeAmount" class="form-input" type="number" value="1"  min="1">
+      <span>ครั้ง <span style="opacity:.55">(ไม่ลูกโซ่)</span></span>
+    </div>
+
+    <!-- Pity toggle MC -->
+    <div class="toggle-row" style="margin-top:10px">
+      <label class="toggle-switch">
+        <input type="checkbox" id="mcPityToggle"
+               onchange="toggleSubOpts('mcPityOpts',this)">
+        <span class="toggle-track"></span>
+      </label>
+      <span class="toggle-label">เปิดระบบ Pity</span>
+    </div>
+    <div class="sub-opts" id="mcPityOpts">
+      <span>ถ้าไม่ได้ SSR ครบ</span>
+      <input id="mcPityAt" class="form-input" type="number" value="80" min="1">
+      <span>ครั้ง → roll ถัดไปการันตี SSR</span>
+    </div>
+
+    <div id="mcErr" class="inline-err"></div>
+    <button class="btn btn-primary" id="mcRunBtn"
+            onclick="runMonteCarlo()" style="margin-top:14px">
+      🚀 เริ่ม Monte Carlo Simulation
+    </button>
+  </div>
+
+  <!-- MC Results -->
+  <div id="mcResults" style="display:none">
+
+    <div class="card">
+      <div class="card-title">📊 ผลลัพธ์ Monte Carlo</div>
+      <div class="g4">
+        <div class="stat-card">
+          <div class="stat-value green" id="mc-chance-ssr">—</div>
+          <div class="stat-label">โอกาสได้ SSR ≥ 1 ชิ้น</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value red"   id="mc-salt-rate">—</div>
+          <div class="stat-label">😢 Salt Rate (0 SSR)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value"       id="mc-avg-ssr">—</div>
+          <div class="stat-label">SSR เฉลี่ย / ผู้เล่น</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value"       id="mc-avg-rolls">—</div>
+          <div class="stat-label">Roll เฉลี่ย (paid+free)</div>
+        </div>
+      </div>
+      <div class="g2" style="margin-top:14px">
+        <div class="stat-card">
+          <div class="stat-value gold"  id="mc-best-ssr">—</div>
+          <div class="stat-label">🏆 Best Case SSR</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value slate" id="mc-worst-ssr">—</div>
+          <div class="stat-label">😭 Worst Case SSR</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Thai-language insight -->
+    <div class="card">
+      <div class="card-title">💡 สรุปข้อมูล (ภาษาไทย)</div>
+      <div class="insight-box" id="mcInsight"></div>
+    </div>
+
+    <!-- SSR distribution chart -->
+    <div class="card">
+      <div class="card-title">📊 การกระจาย SSR ในกลุ่มผู้เล่นจำลอง</div>
+      <div class="chart-box"><canvas id="mcChart"></canvas></div>
+    </div>
+
+    <!-- Export MC -->
+    <div class="card">
+      <div class="card-title">📥 Export ข้อมูล Monte Carlo</div>
+      <div class="btn-row">
+        <button class="btn btn-outline" onclick="exportMCCSV()">
+          📊 Export Player POV Summary CSV
+        </button>
+      </div>
+    </div>
+
+    <!-- MC Run History -->
+    <div class="card" id="mcHistCard" style="display:none">
+      <div class="card-title" style="justify-content:space-between">
+        <span>🗂️ ประวัติการรัน Monte Carlo</span>
+        <button class="btn btn-danger btn-sm" onclick="clearMCHistory()"
+                style="margin-left:auto;flex-shrink:0">🗑️ ล้างประวัติ</button>
+      </div>
+      <div id="mcHistList" class="mc-hist-list"></div>
+    </div>
+
+  </div><!-- /mcResults -->
+
+</section><!-- /panel-montecarlo -->
+
+
+<!-- ════════════════════════════════
+     PANEL 4 : HISTORY
+════════════════════════════════ -->
+<section id="panel-history" class="panel">
+  <div class="card">
+    <div class="card-title">📜 ประวัติ 20 ครั้งล่าสุด</div>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:12px">
+      <button class="btn btn-danger btn-sm" onclick="clearHistory()">🗑️ ล้างประวัติ</button>
+    </div>
+    <div id="histFeed" class="hist-feed"></div>
+  </div>
+</section><!-- /panel-history -->
+
+</div><!-- /page -->
+
+
+<!-- ══════════════════════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════════════════ -->
+<script>
+/* ─────────────────────────────────────────────────────────────
+   CONSTANTS & INITIAL ITEM POOL DATA
+───────────────────────────────────────────────────────────── */
+// Rarity ordering used throughout the app
+const RARITIES   = ['SSR', 'SR', 'R', 'N'];
+// Display emoji for each rarity
+const RARITY_EMO = { SSR:'✨', SR:'💜', R:'💙', N:'🩶' };
+
+// ── Item pool — pre-populated with BunnyChuu default items ──
+let itemPool = [
+  { id:1,  name:'Bunny Queen ดาบจักรพรรดิต่าย', rarity:'SSR' },
+  { id:2,  name:'Chuu Staff คทาศักดิ์สิทธิ์',    rarity:'SSR' },
+  { id:3,  name:'กระเป๋าเป้กระต่ายชมพู',         rarity:'SR'  },
+  { id:4,  name:'หมวกไหมพรมหูกระต่าย',            rarity:'SR'  },
+  { id:5,  name:'ปืนฉีดน้ำลายแครอท',             rarity:'SR'  },
+  { id:6,  name:'โล่ไม้หัวใจ',                    rarity:'R'   },
+  { id:7,  name:'รองเท้าบูทวิ่งเร็ว',             rarity:'R'   },
+  { id:8,  name:'ถุงมือหนังกระต่าย',              rarity:'R'   },
+  { id:9,  name:'ยาฟื้นฟู HP',                    rarity:'N'   },
+  { id:10, name:'ยาฟื้นฟู MP',                    rarity:'N'   },
+  { id:11, name:'ก้อนหินนำโชค',                   rarity:'N'   },
+  { id:12, name:'แครอทธรรมดา',                     rarity:'N'   },
+];
+let _nextId = 13; // auto-increment counter for new items
+
+/* ─────────────────────────────────────────────────────────────
+   APPLICATION STATE
+───────────────────────────────────────────────────────────── */
+let lastPullLog   = [];  // individual roll records [{roll,rarity,itemName,cost}]
+let lastSimCounts = {};  // rarity → count from most recent single sim
+let mcPlayerData  = [];  // per-player MC results [{totalRolls,SSR,SR,R,N}]
+let mcRunHistory  = [];  // history of completed MC runs (newest first, cap 10)
+let rollHistory   = [];  // up to 20 most recent rolls for History tab
+
+// Chart.js instances — destroyed and recreated on each run
+let chartInstance    = null;
+let chartMCInstance  = null;
+
+/* ─────────────────────────────────────────────────────────────
+   UTILITY HELPERS
+───────────────────────────────────────────────────────────── */
+/** Shorthand for document.getElementById */
+const $ = id => document.getElementById(id);
+
+/** Format a number with locale thousands separators */
+const fmtNum = n => Number(n).toLocaleString('th-TH');
+
+/** Escape HTML to prevent injection from user-supplied item names */
+function escHtml(str) {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/** Trigger a browser CSV download via Blob + object URL */
+function downloadCSV(csvText, filename) {
+  // BOM (﻿) ensures Thai characters render correctly in Excel
+  const blob = new Blob(['﻿' + csvText], { type: 'text/csv;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  const link = Object.assign(document.createElement('a'), { href:url, download:filename });
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+/** Show an inline error message element */
+function showErr(id, msg) {
+  const el = $(id);
+  el.textContent = msg;
+  el.classList.add('show');
+}
+/** Hide an inline error */
+function hideErr(id) {
+  const el = $(id);
+  el.textContent = '';
+  el.classList.remove('show');
+}
+
+/* ─────────────────────────────────────────────────────────────
+   TAB / PANEL NAVIGATION
+───────────────────────────────────────────────────────────── */
+function switchPanel(btn) {
+  // Deactivate all panels and tab buttons
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  // Activate selected
+  $(btn.dataset.panel).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* ─────────────────────────────────────────────────────────────
+   TOGGLE SWITCH — show/hide sub-option blocks
+───────────────────────────────────────────────────────────── */
+function toggleSubOpts(blockId, checkbox) {
+  $(blockId).classList.toggle('open', checkbox.checked);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   RATE SETTINGS — VALIDATION
+───────────────────────────────────────────────────────────── */
+/**
+ * Read all four rate inputs and update the running-total indicator.
+ * @returns {boolean} true if rates are valid (sum == 100, no negatives)
+ */
+function onRateInput() {
+  const rates = getRates();
+  const total = rates.SSR + rates.SR + rates.R + rates.N;
+  const hasNeg = Object.values(rates).some(v => v < 0);
+  const ok = !hasNeg && Math.abs(total - 100) < 0.0011; // tolerance for float drift
+
+  const el = $('rateTotal');
+  el.className = 'rate-total ' + (ok ? 'valid' : 'invalid');
+
+  if (hasNeg)
+    el.textContent = `❌ ห้ามใช้ค่าติดลบ! (รวม: ${total.toFixed(2)}%)`;
+  else if (!ok)
+    el.textContent = `❌ รวม: ${total.toFixed(2)}% — ต้องรวมได้ 100% พอดี!`;
+  else
+    el.textContent = `✅ รวม: 100.00% — ถูกต้องแล้ว!`;
+
+  return ok;
+}
+
+/** Reset all four rate inputs to the default 1 / 9 / 30 / 60 values */
+function resetRates() {
+  document.getElementById('rate-ssr').value = 1;
+  document.getElementById('rate-sr').value  = 9;
+  document.getElementById('rate-r').value   = 30;
+  document.getElementById('rate-n').value   = 60;
+  onRateInput(); // refresh the total indicator
+}
+
+/** Return the four rates as a plain object {SSR, SR, R, N} */
+function getRates() {
+  return {
+    SSR: parseFloat($('rate-ssr').value) || 0,
+    SR:  parseFloat($('rate-sr').value)  || 0,
+    R:   parseFloat($('rate-r').value)   || 0,
+    N:   parseFloat($('rate-n').value)   || 0,
+  };
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ITEM POOL MANAGEMENT
+───────────────────────────────────────────────────────────── */
+/** Re-render the entire item table from the current itemPool array */
+function renderItemTable() {
+  const wrap = $('itemTableWrap');
+
+  if (itemPool.length === 0) {
+    wrap.innerHTML = `
+      <div class="empty-state">
+        <div class="emo">📦</div>
+        <p>ยังไม่มีไอเทมในคลัง<br>กรอกชื่อและระดับด้านบนแล้วกด เพิ่มไอเทม</p>
+      </div>`;
+    return;
+  }
+
+  // Group items by rarity for ordered display
+  const grouped = { SSR:[], SR:[], R:[], N:[] };
+  itemPool.forEach(it => grouped[it.rarity].push(it));
+
+  let rows = '';
+  let idx  = 1;
+  RARITIES.forEach(rarity => {
+    grouped[rarity].forEach(item => {
+      rows += `
+        <tr id="row-${item.id}">
+          <td style="color:var(--tx4);font-size:.78rem">${idx++}</td>
+          <td id="name-cell-${item.id}" style="font-weight:600">${escHtml(item.name)}</td>
+          <td>
+            <span class="badge badge-${rarity.toLowerCase()}">
+              ${RARITY_EMO[rarity]} ${rarity}
+            </span>
+          </td>
+          <td>
+            <div style="display:flex;gap:6px">
+              <button class="btn btn-outline btn-xs"
+                      onclick="editItem(${item.id})">✏️ แก้ไข</button>
+              <button class="btn btn-danger  btn-xs"
+                      onclick="deleteItem(${item.id})">🗑️ ลบ</button>
+            </div>
+          </td>
+        </tr>`;
+    });
+  });
+
+  wrap.innerHTML = `
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>ชื่อไอเทม</th>
+            <th>ระดับ</th>
+            <th>การจัดการ</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+/** Add a new item from the form fields */
+function addItem() {
+  hideErr('addItemErr');
+  const nameEl   = $('newItemName');
+  const rarityEl = $('newItemRarity');
+  const name = nameEl.value.trim();
+
+  if (!name) {
+    nameEl.classList.add('has-error');
+    showErr('addItemErr', '⚠️ กรุณากรอกชื่อไอเทม');
+    return;
+  }
+  nameEl.classList.remove('has-error');
+
+  itemPool.push({ id: _nextId++, name, rarity: rarityEl.value });
+  nameEl.value = '';
+  renderItemTable();
+}
+
+/** Switch a table row into inline-edit mode */
+function editItem(id) {
+  const item = itemPool.find(i => i.id === id);
+  if (!item) return;
+
+  // Replace name cell with an input field
+  $(`name-cell-${id}`).innerHTML =
+    `<input type="text" class="form-input" id="edit-inp-${id}"
+            value="${escHtml(item.name)}"
+            style="padding:6px 10px;margin:0">`;
+
+  // Replace action buttons with Save/Cancel
+  $(`row-${id}`).querySelector('td:last-child').innerHTML = `
+    <div style="display:flex;gap:6px">
+      <button class="btn btn-success btn-xs" onclick="saveEdit(${id})">💾 บันทึก</button>
+      <button class="btn btn-danger  btn-xs" onclick="renderItemTable()">❌ ยกเลิก</button>
+    </div>`;
+
+  $(`edit-inp-${id}`).focus();
+}
+
+/** Commit an inline edit */
+function saveEdit(id) {
+  const inp  = $(`edit-inp-${id}`);
+  const name = inp ? inp.value.trim() : '';
+  if (!name) return;
+
+  const item = itemPool.find(i => i.id === id);
+  if (item) item.name = name;
+  renderItemTable();
+}
+
+/** Remove an item from the pool */
+function deleteItem(id) {
+  itemPool = itemPool.filter(i => i.id !== id);
+  renderItemTable();
+}
+
+/**
+ * Validate that every rarity with rate > 0 has at least one item.
+ * Returns an error string, or null if all OK.
+ */
+function validatePoolForRates(rates) {
+  for (const r of RARITIES) {
+    if (rates[r] > 0 && itemPool.filter(i => i.rarity === r).length === 0) {
+      return `ระดับ ${r} มีอัตรา ${rates[r]}% แต่ไม่มีไอเทมในคลัง` +
+             ` — กรุณาเพิ่มไอเทมหรือตั้งอัตราเป็น 0`;
+    }
+  }
+  return null;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   CORE RNG ENGINE
+───────────────────────────────────────────────────────────── */
+/**
+ * Execute a single gacha roll.
+ *
+ * Algorithm:
+ *  1. [Pity override] If forceSSR is true, rarity is always 'SSR'.
+ *  2. Otherwise generate rand ∈ [0, 100) and walk the cumulative
+ *     probability distribution in RARITIES order, stopping at the
+ *     first tier whose cumulative threshold exceeds rand.
+ *  3. Uniformly sample one item from the resolved rarity pool.
+ *
+ * @param  {{ SSR:number, SR:number, R:number, N:number }} rates
+ * @param  {boolean} forceSSR  — pity override flag
+ * @returns {{ rarity:string, item:Object } | null}
+ */
+function rollOnce(rates, forceSSR = false) {
+  let rarity;
+
+  if (forceSSR) {
+    rarity = 'SSR';
+  } else {
+    const rand = Math.random() * 100; // uniform in [0, 100)
+    let cumulative = 0;
+    rarity = 'N'; // safe fallback (handles floating-point edge cases)
+    for (const r of RARITIES) {
+      cumulative += rates[r];
+      if (rand < cumulative) { rarity = r; break; }
+    }
+  }
+
+  // Uniform random pick from the rarity's item pool
+  const pool = itemPool.filter(i => i.rarity === rarity);
+  if (!pool.length) return null; // safety guard — should be caught by validatePoolForRates
+
+  const item = pool[Math.floor(Math.random() * pool.length)];
+  return { rarity, item };
+}
+
+/* ─────────────────────────────────────────────────────────────
+   SINGLE SIMULATION
+───────────────────────────────────────────────────────────── */
+function runSingleSim() {
+  hideErr('simErr');
+
+  // 1. Validate rates
+  if (!onRateInput()) {
+    showErr('simErr', '⚠️ กรุณาตรวจสอบอัตราการสุ่มให้รวม 100% ก่อน');
+    return;
+  }
+
+  // 2. Validate user inputs
+  const numRolls = parseInt($('simRolls').value, 10);
+  const costEach = parseFloat($('simCost').value);
+
+  if (!numRolls || numRolls <= 0) {
+    showErr('simErr', '⚠️ จำนวนการสุ่มต้องมากกว่า 0');
+    return;
+  }
+  if (isNaN(costEach) || costEach < 0) {
+    showErr('simErr', '⚠️ ค่าใช้จ่ายต้องไม่ติดลบ');
+    return;
+  }
+
+  // 3. Validate item pool completeness
+  const rates = getRates();
+  const poolErr = validatePoolForRates(rates);
+  if (poolErr) { showErr('simErr', '⚠️ ' + poolErr); return; }
+
+  // 4. Read pity settings
+  const pityOn = $('simPityToggle').checked;
+  const pityAt = parseInt($('simPityAt').value, 10) || 80;
+
+  // 5. ── Simulation loop ──
+  const rollLog     = [];                         // raw roll records
+  const rarityCnts  = { SSR:0, SR:0, R:0, N:0 }; // rarity occurrence totals
+  const itemCnts    = {};                          // itemName → count
+  let   pityCtr     = 0;  // rolls since last SSR (pity counter)
+  let   pityFired   = 0;  // how many times pity was triggered
+
+  for (let i = 0; i < numRolls; i++) {
+    let forceSSR = false;
+
+    if (pityOn) {
+      pityCtr++;
+      // When the pity threshold is reached, force an SSR on this roll
+      if (pityCtr >= pityAt) {
+        forceSSR = true;
+        pityFired++;
+      }
+    }
+
+    const result = rollOnce(rates, forceSSR);
+    if (!result) continue; // guarded: should never happen if pool is valid
+
+    // Any SSR (natural or pity-forced) resets the pity counter
+    if (result.rarity === 'SSR') pityCtr = 0;
+
+    rollLog.push({
+      roll:     i + 1,
+      rarity:   result.rarity,
+      itemName: result.item.name,
+      cost:     costEach,
+    });
+
+    rarityCnts[result.rarity]++;
+    itemCnts[result.item.name] = (itemCnts[result.item.name] || 0) + 1;
+  }
+
+  // Store for CSV export
+  lastPullLog   = rollLog;
+  lastSimCounts = { ...rarityCnts };
+
+  // Append to history (newest first, cap at 20 entries)
+  rollLog.slice(-20).reverse().forEach(r => rollHistory.unshift(r));
+  rollHistory = rollHistory.slice(0, 20);
+  renderHistory();
+
+  // 6. Derive "most common rarity"
+  let topRarity = 'N', topCount = 0;
+  RARITIES.forEach(r => {
+    if (rarityCnts[r] > topCount) { topCount = rarityCnts[r]; topRarity = r; }
+  });
+
+  // 7. Update summary cards
+  $('res-total-rolls').textContent = fmtNum(numRolls);
+  $('res-total-cost').textContent  = fmtNum(numRolls * costEach);
+  $('res-ssr-count').textContent   = fmtNum(rarityCnts.SSR);
+  $('res-top-rarity').textContent  = `${RARITY_EMO[topRarity]} ${topRarity}`;
+
+  // Pity fired annotation
+  const pNote = $('pityFiredNote');
+  if (pityOn && pityFired > 0) {
+    pNote.style.display = 'block';
+    pNote.innerHTML =
+      `<span class="info-pill pill-amber">⚡ Pity ทำงาน ${pityFired} ครั้ง (ทุก ${pityAt} roll)</span>`;
+  } else {
+    pNote.style.display = 'none';
+  }
+
+  // 8. Build statistics comparison table
+  let tableRows = '';
+  RARITIES.forEach(r => {
+    const configured = rates[r];
+    const count      = rarityCnts[r];
+    const actual     = numRolls > 0 ? (count / numRolls) * 100 : 0;
+    const diff       = actual - configured;
+    const absDiff    = Math.abs(diff);
+    const diffClass  = absDiff < 1 ? 'diff-good' : absDiff < 3 ? 'diff-warn' : 'diff-bad';
+    const sign       = diff >= 0 ? '+' : '';
+
+    tableRows += `
+      <tr>
+        <td><span class="badge badge-${r.toLowerCase()}">${RARITY_EMO[r]} ${r}</span></td>
+        <td>${configured.toFixed(2)}%</td>
+        <td>${fmtNum(count)}</td>
+        <td>${actual.toFixed(2)}%</td>
+        <td class="${diffClass}">${sign}${diff.toFixed(2)}%</td>
+      </tr>`;
+  });
+  $('statsTableBody').innerHTML = tableRows;
+
+  // 9. Render item-result panel and chart
+  renderItemResults(itemCnts, rarityCnts);
+  renderRarityChart(rates, rarityCnts, numRolls);
+
+  // 10. Reveal results and export buttons
+  $('simResults').style.display    = 'block';
+  $('exportPullBtn').style.display = 'inline-flex';
+  $('exportSummBtn').style.display = 'inline-flex';
+  $('simResults').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ITEM RESULTS PANEL
+───────────────────────────────────────────────────────────── */
+function renderItemResults(itemCnts, rarityCnts) {
+  const wrap = $('itemResultsWrap');
+  let html   = '';
+
+  RARITIES.forEach(rarity => {
+    const tierItems = itemPool.filter(i => i.rarity === rarity);
+    const tierTotal = rarityCnts[rarity];
+    if (!tierItems.length && !tierTotal) return;
+
+    html += `
+      <div style="margin-bottom:20px">
+        <div class="sec-head">
+          <span class="badge badge-${rarity.toLowerCase()}">${RARITY_EMO[rarity]} ${rarity}</span>
+          <span>รวม ${fmtNum(tierTotal)} ชิ้น</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:8px">`;
+
+    tierItems.forEach(item => {
+      const cnt     = itemCnts[item.name] || 0;
+      const cntCls  = cnt > 0 ? rarity.toLowerCase() : 'zero';
+      html += `
+        <div class="item-result-row ${rarity.toLowerCase()}">
+          <span class="irr-name">${escHtml(item.name)}</span>
+          <span class="irr-cnt ${cntCls}">×${cnt}</span>
+        </div>`;
+    });
+
+    html += `</div></div>`;
+  });
+
+  wrap.innerHTML = html ||
+    `<p style="color:var(--tx4);text-align:center">ไม่มีผลลัพธ์</p>`;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   RARITY CHART (configured vs actual)
+───────────────────────────────────────────────────────────── */
+function renderRarityChart(rates, counts, total) {
+  if (chartInstance) chartInstance.destroy();
+
+  const labels     = RARITIES.map(r => `${RARITY_EMO[r]} ${r}`);
+  const configured = RARITIES.map(r => rates[r]);
+  const actual     = RARITIES.map(r =>
+    total > 0 ? +((counts[r] / total) * 100).toFixed(3) : 0
+  );
+
+  chartInstance = new Chart($('rarityChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'ตั้งค่า (%)',
+          data: configured,
+          backgroundColor: 'rgba(192,132,252,.55)',
+          borderColor: '#C084FC',
+          borderWidth: 2,
+          borderRadius: 7,
+        },
+        {
+          label: 'จริง (%)',
+          data: actual,
+          backgroundColor: 'rgba(244,114,182,.55)',
+          borderColor: '#F472B6',
+          borderWidth: 2,
+          borderRadius: 7,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position:'top', labels:{ usePointStyle:true, padding:14 } },
+        tooltip: {
+          callbacks: {
+            label: ctx => `${ctx.dataset.label}: ${Number(ctx.raw).toFixed(2)}%`
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: { callback: v => v + '%' },
+          grid: { color:'rgba(226,232,240,.6)' }
+        },
+        x: { grid: { display:false } }
+      }
+    }
+  });
+}
+
+/* ─────────────────────────────────────────────────────────────
+   CSV EXPORT — SINGLE SIMULATION
+───────────────────────────────────────────────────────────── */
+/** Button 1: every individual roll as its own row */
+function exportPullCSV() {
+  if (!lastPullLog.length) return;
+
+  let csv = 'Roll No.,Rarity,Item Name,Cost (THB)\n';
+  lastPullLog.forEach(r => {
+    csv += `${r.roll},${r.rarity},"${r.itemName}",${r.cost}\n`;
+  });
+  downloadCSV(csv, 'bunnychuu_pull_results.csv');
+}
+
+/** Button 2: aggregated configured-vs-actual rarity statistics */
+function exportSummaryCSV() {
+  if (!lastPullLog.length) return;
+
+  const rates = getRates();
+  const total = lastPullLog.length;
+
+  let csv = 'Rarity,Configured Rate (%),Count,Actual Rate (%),Difference (%)\n';
+  RARITIES.forEach(r => {
+    const count  = lastSimCounts[r] || 0;
+    const actual = total > 0 ? ((count / total) * 100).toFixed(4) : '0.0000';
+    const diff   = (parseFloat(actual) - rates[r]).toFixed(4);
+    csv += `${r},${rates[r]},${count},${actual},${diff}\n`;
+  });
+
+  csv += `\nTotal Rolls,${total}\n`;
+  csv += `Total Cost (THB),${total * (lastPullLog[0]?.cost || 0)}\n`;
+  csv += `Total SSR,${lastSimCounts.SSR || 0}\n`;
+
+  downloadCSV(csv, 'bunnychuu_sim_summary.csv');
+}
+
+/* ─────────────────────────────────────────────────────────────
+   MONTE CARLO SIMULATION
+───────────────────────────────────────────────────────────── */
+function runMonteCarlo() {
+  hideErr('mcErr');
+
+  // 1. Validate rates
+  if (!onRateInput()) {
+    showErr('mcErr', '⚠️ ตรวจสอบอัตราการสุ่มให้รวม 100% ก่อน');
+    return;
+  }
+
+  // 2. Read and validate inputs
+  const budget    = parseFloat($('mcBudget').value);
+  const costEach  = parseFloat($('mcCostPer').value);
+  const numSims   = parseInt($('mcSims').value, 10);
+
+  if (!budget  || budget  <= 0) { showErr('mcErr','⚠️ กรุณากรอกงบประมาณ (> 0)'); return; }
+  if (!costEach|| costEach<= 0) { showErr('mcErr','⚠️ ค่าใช้จ่ายต้องมากกว่า 0');  return; }
+  if (!numSims || numSims < 1)  { showErr('mcErr','⚠️ จำนวน simulation ต้อง ≥ 1');  return; }
+
+  // 3. Validate pool
+  const rates  = getRates();
+  const poolE  = validatePoolForRates(rates);
+  if (poolE) { showErr('mcErr','⚠️ ' + poolE); return; }
+
+  // 4. Read free-roll settings
+  const freeRollOn  = $('mcFreeRollToggle').checked;
+  const freeEvery   = parseInt($('mcFreeEvery').value,  10) || 10;
+  const freeAmount  = parseInt($('mcFreeAmount').value, 10) || 1;
+
+  // 5. Read pity settings
+  const pityOn = $('mcPityToggle').checked;
+  const pityAt = parseInt($('mcPityAt').value, 10) || 80;
+
+  // How many paid rolls can the player afford?
+  const paidRolls = Math.floor(budget / costEach);
+
+  // Show spinner while running
+  const btn = $('mcRunBtn');
+  btn.innerHTML = '<span class="spinner"></span> กำลังคำนวณ…';
+  btn.disabled = true;
+
+  // Defer execution one frame so the DOM updates (spinner appears)
+  setTimeout(() => {
+    // ── Monte Carlo loop ──
+    const playerResults = [];
+    let totalSSR    = 0;
+    let withSSR     = 0;
+    let bestSSR     = 0;
+    let worstSSR    = Infinity;
+    const ssrDist   = {}; // ssrCount → frequency
+    let rollsSum    = 0;
+
+    for (let s = 0; s < numSims; s++) {
+      // Free rolls derive ONLY from paid rolls (no chaining)
+      const freeRolls  = freeRollOn ? Math.floor(paidRolls / freeEvery) * freeAmount : 0;
+      const totalRolls = paidRolls + freeRolls;
+      rollsSum += totalRolls;
+
+      const cnts = { SSR:0, SR:0, R:0, N:0 };
+      let pityCtr = 0; // independent pity counter per simulated player
+
+      for (let roll = 0; roll < totalRolls; roll++) {
+        let forceSSR = false;
+        if (pityOn) {
+          pityCtr++;
+          if (pityCtr >= pityAt) forceSSR = true;
+        }
+
+        const result = rollOnce(rates, forceSSR);
+        if (!result) continue;
+        if (result.rarity === 'SSR') pityCtr = 0;
+        cnts[result.rarity]++;
+      }
+
+      playerResults.push({
+        totalRolls,
+        SSR: cnts.SSR, SR: cnts.SR,
+        R:   cnts.R,   N:  cnts.N,
+      });
+
+      totalSSR += cnts.SSR;
+      if (cnts.SSR >= 1) withSSR++;
+      if (cnts.SSR > bestSSR)  bestSSR  = cnts.SSR;
+      if (cnts.SSR < worstSSR) worstSSR = cnts.SSR;
+      ssrDist[cnts.SSR] = (ssrDist[cnts.SSR] || 0) + 1;
+    }
+
+    if (worstSSR === Infinity) worstSSR = 0;
+    mcPlayerData = playerResults;
+
+    const avgSSR   = totalSSR  / numSims;
+    const avgRolls = rollsSum  / numSims;
+    const chancePct = (withSSR / numSims) * 100;
+    const saltPct   = 100 - chancePct;
+
+    // 6. Update results UI
+    $('mc-chance-ssr').textContent = chancePct.toFixed(1) + '%';
+    $('mc-salt-rate').textContent  = saltPct.toFixed(1)   + '%';
+    $('mc-avg-ssr').textContent    = avgSSR.toFixed(2);
+    $('mc-avg-rolls').textContent  = fmtNum(Math.round(avgRolls));
+    $('mc-best-ssr').textContent   = fmtNum(bestSSR) + ' ชิ้น';
+    $('mc-worst-ssr').textContent  = fmtNum(worstSSR)+ ' ชิ้น';
+
+    // 7. Build Thai insight text
+    buildInsight({
+      budget, costEach, paidRolls, freeRollOn, freeEvery, freeAmount,
+      chancePct, saltPct, avgSSR, bestSSR, worstSSR,
+      pityOn, pityAt, numSims
+    });
+
+    // 8. Render SSR distribution chart
+    renderMCChart(ssrDist, numSims);
+
+    // 9. Show results panel
+    $('mcResults').style.display = 'block';
+    $('mcResults').scrollIntoView({ behavior:'smooth', block:'start' });
+
+    // Save this run to history before restoring the button
+    saveMCHistory({
+      budget, costEach, paidRolls, numSims,
+      freeRollOn, freeEvery: freeRollOn ? parseInt($('mcFreeEvery').value)||10 : null,
+      freeAmount: freeRollOn ? parseInt($('mcFreeAmount').value)||1 : null,
+      pityOn, pityAt: pityOn ? pityAt : null,
+      chancePct, saltPct, avgSSR, avgRolls, bestSSR, worstSSR,
+    });
+
+    // Restore button
+    btn.innerHTML = '🚀 เริ่ม Monte Carlo Simulation';
+    btn.disabled  = false;
+  }, 20);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   MONTE CARLO RUN HISTORY
+───────────────────────────────────────────────────────────── */
+/** Push the latest run's summary into mcRunHistory and refresh the UI */
+function saveMCHistory(entry) {
+  // Attach a human-readable timestamp
+  const now = new Date();
+  entry.timestamp = now.toLocaleTimeString('th-TH', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  entry.runNo = mcRunHistory.length + 1;
+
+  // Newest first, keep at most 10 entries
+  mcRunHistory.unshift(entry);
+  if (mcRunHistory.length > 10) mcRunHistory.pop();
+
+  renderMCHistory();
+
+  // Show the history card
+  $('mcHistCard').style.display = 'block';
+}
+
+/** Render the MC history list */
+function renderMCHistory() {
+  const list = $('mcHistList');
+  if (!mcRunHistory.length) {
+    list.innerHTML = `<div class="empty-state"><div class="emo">🎰</div>
+      <p>ยังไม่มีประวัติ — กด เริ่ม Monte Carlo เพื่อบันทึก</p></div>`;
+    return;
+  }
+
+  list.innerHTML = mcRunHistory.map((e, i) => {
+    // Config tags
+    const tags = [
+      `💰 ${fmtNum(e.budget)}฿`,
+      `🎲 ${e.costEach}฿/roll`,
+      `👥 ${fmtNum(e.numSims)} sims`,
+      `🧾 ${fmtNum(e.paidRolls)} paid rolls`,
+      e.freeRollOn ? `🎁 Free: ทุก ${e.freeEvery} → +${e.freeAmount}` : null,
+      e.pityOn     ? `⚡ Pity: ${e.pityAt} rolls`                      : null,
+    ].filter(Boolean);
+
+    return `
+      <div class="mc-hist-entry">
+        <div class="mch-header">
+          <span class="mch-run-no">Run #${e.runNo}</span>
+          <div class="mch-config">
+            ${tags.map(t => `<span class="mch-tag">${t}</span>`).join('')}
+          </div>
+          <span class="mch-time">🕐 ${e.timestamp}</span>
+        </div>
+        <div class="mch-stats">
+          <div class="mch-stat">
+            <div class="mch-stat-val green">${e.chancePct.toFixed(1)}%</div>
+            <div class="mch-stat-lbl">โอกาส ≥1 SSR</div>
+          </div>
+          <div class="mch-stat">
+            <div class="mch-stat-val red">${e.saltPct.toFixed(1)}%</div>
+            <div class="mch-stat-lbl">Salt Rate</div>
+          </div>
+          <div class="mch-stat">
+            <div class="mch-stat-val">${e.avgSSR.toFixed(2)}</div>
+            <div class="mch-stat-lbl">SSR เฉลี่ย</div>
+          </div>
+          <div class="mch-stat">
+            <div class="mch-stat-val blue">${fmtNum(Math.round(e.avgRolls))}</div>
+            <div class="mch-stat-lbl">Roll เฉลี่ย</div>
+          </div>
+          <div class="mch-stat">
+            <div class="mch-stat-val gold">${fmtNum(e.bestSSR)}</div>
+            <div class="mch-stat-lbl">🏆 Best SSR</div>
+          </div>
+          <div class="mch-stat">
+            <div class="mch-stat-val" style="color:var(--tx4)">${fmtNum(e.worstSSR)}</div>
+            <div class="mch-stat-lbl">😭 Worst SSR</div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+/** Clear all MC run history */
+function clearMCHistory() {
+  mcRunHistory = [];
+  renderMCHistory();
+  $('mcHistCard').style.display = 'none';
+}
+
+/* ─────────────────────────────────────────────────────────────
+   INSIGHT TEXT (natural Thai)
+───────────────────────────────────────────────────────────── */
+function buildInsight({ budget, costEach, paidRolls, freeRollOn, freeEvery,
+                        freeAmount, chancePct, saltPct, avgSSR,
+                        bestSSR, worstSSR, pityOn, pityAt, numSims }) {
+  const freeTotal  = freeRollOn ? Math.floor(paidRolls / freeEvery) * freeAmount : 0;
+  const grandTotal = paidRolls + freeTotal;
+
+  // Qualitative descriptor
+  const qual =
+    chancePct >= 90 ? 'สูงมาก 🔥' :
+    chancePct >= 70 ? 'ค่อนข้างสูง 😊' :
+    chancePct >= 50 ? 'ปานกลาง 😐' :
+    chancePct >= 30 ? 'ค่อนข้างต่ำ 😬' : 'ต่ำมาก 😭';
+
+  const freeNote = freeRollOn
+    ? `โดยมีสิทธิ์ Free Roll เพิ่มอีก <strong>${fmtNum(freeTotal)}</strong> ครั้ง`
+      + ` รวมสุ่มทั้งหมด <strong>${fmtNum(grandTotal)}</strong> ครั้ง`
+    : `รวมสุ่มทั้งหมด <strong>${fmtNum(grandTotal)}</strong> ครั้ง`;
+
+  const pityNote = pityOn
+    ? `เปิดใช้ระบบ Pity (การันตี SSR ทุก ${fmtNum(pityAt)} ครั้งที่ไม่ได้ SSR)`
+    : 'ไม่ได้เปิดระบบ Pity';
+
+  $('mcInsight').innerHTML = `
+    <p>🎯 <strong>สรุปผล:</strong>
+       หากคุณเติมเงิน <strong>${fmtNum(budget)} บาท</strong>
+       ด้วยค่า Roll <strong>${costEach} บาท/ครั้ง</strong>
+       จะซื้อได้ <strong>${fmtNum(paidRolls)}</strong> ครั้ง — ${freeNote}</p>
+
+    <p>✨ <strong>โอกาสได้ SSR อย่างน้อย 1 ชิ้น: ${chancePct.toFixed(1)}%</strong>
+       — ถือว่า${qual}</p>
+
+    <p>😭 <strong>Salt Rate (ไม่ได้ SSR เลย): ${saltPct.toFixed(1)}%</strong>
+       — ผู้เล่น ${saltPct.toFixed(1)}% จาก ${fmtNum(numSims)} คนที่จำลอง
+       ไม่ได้ SSR แม้แต่ชิ้นเดียว</p>
+
+    <p>📊 SSR <strong>เฉลี่ย ${avgSSR.toFixed(2)} ชิ้น</strong>/ผู้เล่น &nbsp;|&nbsp;
+       Best <strong>${fmtNum(bestSSR)} ชิ้น</strong> &nbsp;|&nbsp;
+       Worst <strong>${fmtNum(worstSSR)} ชิ้น</strong></p>
+
+    <p>⚙️ ${pityNote}</p>
+
+    <p style="font-size:.79rem;color:var(--tx3)">
+      * จำลองผ่าน Monte Carlo (${fmtNum(numSims)} iterations)
+      ตามทฤษฎีความน่าจะเป็น — ผลจริงในเกมอาจแตกต่างกันได้
+    </p>`;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   MC SSR DISTRIBUTION CHART
+───────────────────────────────────────────────────────────── */
+function renderMCChart(ssrDist, numSims) {
+  if (chartMCInstance) chartMCInstance.destroy();
+
+  const keys   = Object.keys(ssrDist).map(Number).sort((a, b) => a - b);
+  const labels = keys.map(k => `${k} SSR`);
+  const data   = keys.map(k => +((ssrDist[k] / numSims) * 100).toFixed(2));
+
+  // Colour ramp: 0 SSR = slate, 1 = blue, 2 = purple, 3+ = gold
+  const bgColors = keys.map(k =>
+    k === 0 ? 'rgba(148,163,184,.65)' :
+    k === 1 ? 'rgba(96,165,250,.65)'  :
+    k === 2 ? 'rgba(192,132,252,.65)' :
+              'rgba(251,191,36,.65)'
+  );
+  const bdColors = keys.map(k =>
+    k === 0 ? '#94A3B8' :
+    k === 1 ? '#60A5FA' :
+    k === 2 ? '#C084FC' :
+              '#FBBF24'
+  );
+
+  chartMCInstance = new Chart($('mcChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'สัดส่วนผู้เล่น (%)',
+        data,
+        backgroundColor: bgColors,
+        borderColor:     bdColors,
+        borderWidth: 2,
+        borderRadius: 7,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display:false },
+        tooltip: {
+          callbacks: {
+            label: ctx => `${ctx.raw}% ของผู้เล่นทั้งหมด`
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: { callback: v => v + '%' },
+          grid: { color:'rgba(226,232,240,.6)' }
+        },
+        x: { grid: { display:false } }
+      }
+    }
+  });
+}
+
+/* ─────────────────────────────────────────────────────────────
+   CSV EXPORT — MONTE CARLO
+───────────────────────────────────────────────────────────── */
+/**
+ * Export one row per simulated player showing their full outcome breakdown.
+ * This satisfies the "Player POV Summary CSV" requirement.
+ */
+function exportMCCSV() {
+  if (!mcPlayerData.length) return;
+
+  let csv = 'Player #,Total Rolls,SSR Count,SR Count,R Count,N Count\n';
+  mcPlayerData.forEach((p, i) => {
+    csv += `${i + 1},${p.totalRolls},${p.SSR},${p.SR},${p.R},${p.N}\n`;
+  });
+
+  downloadCSV(csv, 'bunnychuu_montecarlo_players.csv');
+}
+
+/* ─────────────────────────────────────────────────────────────
+   HISTORY TAB
+───────────────────────────────────────────────────────────── */
+function renderHistory() {
+  const feed = $('histFeed');
+
+  if (!rollHistory.length) {
+    feed.innerHTML = `
+      <div class="empty-state">
+        <div class="emo">🐰</div>
+        <p>ยังไม่มีประวัติการสุ่ม<br>ไปที่ "จำลองเดี่ยว" แล้วกด เริ่มการจำลอง!</p>
+      </div>`;
+    return;
+  }
+
+  feed.innerHTML = rollHistory.map(r => `
+    <div class="hist-item ${r.rarity.toLowerCase()}">
+      <span style="font-size:1.1rem">${RARITY_EMO[r.rarity]}</span>
+      <span class="badge badge-${r.rarity.toLowerCase()}">${r.rarity}</span>
+      <span class="hist-name">${escHtml(r.itemName)}</span>
+      <span class="hist-roll">Roll #${r.roll}</span>
+      ${r.cost > 0 ? `<span class="hist-cost">${r.cost}฿</span>` : ''}
+    </div>`).join('');
+}
+
+function clearHistory() {
+  rollHistory = [];
+  renderHistory();
+}
+
+/* ─────────────────────────────────────────────────────────────
+   BOOTSTRAP
+───────────────────────────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', () => {
+  renderItemTable(); // populate pool table with default items
+  onRateInput();     // display initial rate validation state
+  renderHistory();   // show empty-state in history tab
+});
+</script>
+</body>
+</html>
